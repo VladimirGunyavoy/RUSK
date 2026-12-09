@@ -1,0 +1,19 @@
+{
+  "_comment": "Claude accounts for pick_account.py and account_watchdog.py. enabled=false — the account is neither chosen nor monitored. config_dir — folder under $HOME (= the `account` field in usage_log.jsonl); default=true — the account runs without CLAUDE_CONFIG_DIR. hint — substring in the pane's status line (watchdog uses it to tell whose sessions they are); the default account has hint=null. Second account: `CLAUDE_CONFIG_DIR=~/.claude-b claude` -> /login.",
+  "defaults": {
+    "shift_hours": 3,
+    "shift_5h_pct": 35,
+    "five_hour_cap": 90,
+    "seven_day_cap": 90
+  },
+  "accounts": [
+    {
+      "id": 1,
+      "config_dir": ".claude",
+      "label": "acc1",
+      "hint": null,
+      "default": true,
+      "enabled": true
+    }
+  ]
+}

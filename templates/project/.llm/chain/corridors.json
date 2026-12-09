@@ -1,0 +1,1 @@
+{"worker": {"soft": 45, "work": 35}, "dispatcher": {"soft": 22, "work": 15}, "research": {"soft": 33, "work": 24}, "fixer": {"work": 16}, "senior": {"work": 32}, "worker-s": {"work": 35}}

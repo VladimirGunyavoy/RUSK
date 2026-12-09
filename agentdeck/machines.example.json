@@ -1,0 +1,9 @@
+{
+  "_comment": "Машины деки (обычно создаёт bootstrap.py как machines.json). hostname — по нему сервер узнаёт свою машину (канал local). ssh — алиас из ~/.ssh/config сервера (канал ssh). relay — машина без входящего доступа сама запускает `deck.py link --server <алиас>`. deck — путь к deck.py на той машине.",
+  "listen": "127.0.0.1:8765",
+  "machines": [
+    {"name": "hub",    "hostname": "my-host"},
+    {"name": "gpu1",   "hostname": "gpu-box", "ssh": "gpu1", "deck": "~/agentdeck/deck.py"},
+    {"name": "laptop", "hostname": "my-laptop", "relay": true}
+  ]
+}

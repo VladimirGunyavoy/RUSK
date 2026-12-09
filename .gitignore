@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.log
+*.bak*
+*.rusk-bak-*
+.claude/
+usage_log*.jsonl
+/config.json
+infra/machines/machines.json
+accounts/accounts.json
+accounts/claude_settings.json
+agentdeck/machines.json
+agentdeck/agentdeck.local.json
+llm/history/
+journals/

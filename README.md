@@ -1,0 +1,166 @@
+<p align="center"><img src="assets/logo.png" alt="RUSK — Reusable Session Knowledge" width="520"></p>
+
+# RUSK — a chain of Claude Code agents that works on a project for hours, unattended
+
+**RUSK** = **R**eusable **S**ession **K**nowledge. An agent's session ends, but what it learned and did stays in files
+and is reused by the next one.
+
+**In short:** you set a goal, and a team of Claude Code agents works on it in shifts. Each agent lives in its own `tmux`
+window. When an agent's context fills up, it writes down where it stopped and starts its own replacement. Service agents make
+sure nobody hangs or gets lost, and you watch all of it from your phone or laptop through a web panel (the "deck").
+
+**How to install:** give this repo to your Claude Code agent and say: "set it up following BOOTSTRAP.md". It will first interview you
+in detail — what you want the agents to work on, on which machines, with which Claude accounts and budget, how autonomous
+they should be, how you want to watch them — read the plan back to you, and then install everything itself. Nothing needs to be done by hand.
+
+**For agents:** if a human asks you how to install, start, watch or stop this, the answers are in this file:
+"Doing it yourself" (below) for the manual steps, "How to use it" for everyday work, "The deck" for the web panel. Retell
+them in the human's language; don't send them to read `llm/`.
+
+## Doing it yourself (no agent needed)
+```bash
+# 1. dependencies (Ubuntu/Debian; elsewhere use your package manager)
+sudo apt install git tmux cron python3 python3-numpy python3-matplotlib python3-tqdm
+curl -fsSL https://claude.ai/install.sh | bash           # Claude Code CLI (see Anthropic's docs for other options)
+claude                                                   # first start: /login, then /exit
+#    extra account (optional): CLAUDE_CONFIG_DIR=~/.claude-b claude  -> /login
+
+# 2. the repo goes to ~/claude-work/system
+git clone <url of this repo> ~/claude-work/system
+cd ~/claude-work/system
+
+# 3. install: name this machine, list accounts, name the first project
+python3 bootstrap.py --machine home --project myproject --accounts .claude,.claude-b --dry-run   # look first
+python3 bootstrap.py --machine home --project myproject --accounts .claude,.claude-b --install-cron
+python3 bootstrap.py --check                             # everything should say ok
+
+# 4. write the goal
+nano ~/claude-work/projects/myproject/.llm/chain/TASK.md
+
+# 5. start the deck (web panel) and open the link it prints, with the token from ~/.agentdeck/token
+tmux new -d -s deck 'python3 ~/agentdeck/deck.py serve'
+echo "http://localhost:8765/#t=$(cat ~/.agentdeck/token)"
+
+# 6. start the chain: the first dispatcher (bootstrap printed these lines with your names)
+tmux new-session -d -s hop-home-myproject-dispatcher-1 -c ~/claude-work/projects/myproject claude
+tmux send-keys -t hop-home-myproject-dispatcher-1 -l "You are home-myproject-dispatcher-1. Read ~/claude-work/system/llm/routines/DISPATCHER_ROUTINE.md and do its start section."
+tmux send-keys -t hop-home-myproject-dispatcher-1 Enter
+tmux attach -t hop-home-myproject-dispatcher-1          # watch it; detach with Ctrl+b, then d
+```
+If the new window stops at "Do you trust this folder?", attach and press Enter. After that the dispatcher starts the other
+agents by itself. Updating later: `git -C ~/claude-work/system pull`, then `python3 bootstrap.py --check`.
+
+> Language note: this README, BOOTSTRAP.md and `bootstrap.py` are in English. The agents' rules (`llm/`) and most code
+> comments are still in Russian — Claude reads them fine either way; translation is in progress.
+
+---
+
+## What is inside and how it works
+
+### Roles
+Agents are ordinary Claude Code sessions with different instructions ("routines", `llm/routines/*_ROUTINE.md`). The main ones:
+
+| role | what it does |
+|---|---|
+| **dispatcher** | keeps the chain alive: wakes up stuck agents, replaces dead ones, answers other agents' questions |
+| **worker** | does the work: writes code, runs experiments, keeps the project plan and status |
+| **research** | researcher (best on Opus): math, literature, checks conclusions, gives tasks to the worker |
+| **fixer** | repairs infrastructure on request: network, SSH, packages, environment; never touches the experiment itself |
+| **meta** | reviewer: on your request reads the journals, finds what went wrong and fixes the rules |
+| senior, searcher, explainer, tracer, mechanic | optional: senior researcher, literature search, explanations for you, trajectory analysis, 3D |
+
+Full list and who calls whom: `llm/ROLES.md`. A new agent only needs `llm/START_HERE.md` (5 minutes of reading).
+
+### Shifts
+Every role has a "corridor" — how full its context may get (`corridors.json`). At the threshold the agent writes a handoff
+(what is done, what is next) into its role's `HANDOFF.md` and starts the next one: `worker-7` → `worker-8`. Agent names are
+always `<machine>-<project>-<role>-<number>`; the tmux window is `hop-<name>`. With several Claude accounts the successor picks
+the account with the most limit left (`infra/accounts/pick_account.py`).
+
+### Where the state lives
+Everything that must survive a shift lives in files — that is the agents' only memory.
+```
+~/claude-work/
+  system/                      ← this repo: rules (llm/), scripts (infra/), deck (agentdeck/)
+  config.json                  ← your installation: machine, accounts, projects (created by bootstrap.py)
+  projects/<project>/
+    .llm/chain/TASK.md         ← the project's goal and restrictions (written by you)
+    .llm/chain/PLAN.md         ← task queue
+    .llm/chain/STATUS.md       ← what is happening now
+    .llm/chain/JOURNAL.md      ← shared event log; NEEDS-HUMAN = a question for you
+    .llm/chain/knowledge/      ← accumulated project knowledge
+    .llm/roles/<role>/         ← each role's HANDOFF.md and recent.md
+    journals/<role>/*.log      ← each agent's journal: one line per "pulse"
+    journals/_sentinel/        ← service markers (who is alive, who has finished)
+```
+
+### What runs in the background
+- **Pulse:** each agent adds itself a `crontab` line; every 10–30 minutes `infra/chain/pulse.py` types "write your status"
+  into its window, and the agent appends a line to its journal. No pulse → the agent is stuck → the dispatcher wakes or replaces it.
+- **Watchdogs** (`crontab`, installed by bootstrap): `autostart_chain.sh` revives dead agents (also after a reboot),
+  `reap_idle.py` cleans up finished windows, `account_watchdog.py` watches account limits.
+- **statusLine** (`infra/claude/statusline.py`): after each reply Claude Code writes token spend and context fill into
+  `<project>/.claude/usage_log.jsonl`. That is how agents know when to hand over the shift.
+
+## How to use it
+
+**Create a project:** `python3 ~/claude-work/system/bootstrap.py --project <name> --install-cron` (lowercase latin letters
+and digits, no hyphens), then write the goal into `~/claude-work/projects/<name>/.llm/chain/TASK.md`. You can also just ask
+your agent: "create project X, the goal is …".
+
+**Start the chain:** at the end bootstrap prints three commands that start the first dispatcher. It then starts the worker
+and the other roles according to `TASK.md`.
+
+**Give a task or answer a question:** write to any agent in its window (in the deck, or `tmux attach -t hop-<name>`).
+Agents record your decisions in `llm/user_decisions.md` with a quote. Going away for a long time? Create
+`projects/<project>/journals/_sentinel/AUTONOMOUS` — then agents don't wait for answers, they decide and write down what they decided.
+
+**See what is going on:**
+- the deck (below): all agents, their feeds, sending messages;
+- `tail .llm/chain/JOURNAL.md` and `STATUS.md` in the project folder;
+- `python3 ~/claude-work/system/infra/chain/roster.py show` — who is alive, working, waiting.
+
+**Stop:** tell the dispatcher "stop the chain". It removes the pulse lines; the windows stay alive so you can continue from
+the same place later (`llm/ARCHITECTURE_CURRENT.md`, section on stopping the chain). In an emergency: `crontab -e`, comment out
+the project's `pulse.py`/`sentinel.py` lines, then `tmux kill-session -t hop-<name>`.
+
+## The deck (agentdeck) — a web panel for all agents
+
+**What it is.** One browser page (works well on a phone) showing every Claude Code session on all your machines and
+accounts. Read any agent's feed, write to it, attach pictures and files, dictate by voice (🎤, the browser's speech
+recognition). Agents can show you a picture with a line `[картинка: ~/.agentdeck/uploads/<name>.png]`. The "📊 Agents" tab
+shows a spending chart per agent.
+
+**How it is built.** One script, `agentdeck/deck.py`, in three roles:
+- `deck.py serve` — server and web page, usually on the main machine; listens on `127.0.0.1:8765` only;
+- `deck.py agent` — operations on one machine (list sessions, read a feed, type text into tmux);
+- `deck.py link` / `relay` — for a machine with no inbound access (a laptop behind NAT): it keeps a channel to the server itself.
+
+Machines are listed in `agentdeck/machines.json`. The channel to each is chosen automatically: `local` (same machine),
+`ssh` (the server runs `deck.py agent` there through an ssh alias) or `relay` (the machine connected by itself). The page is
+protected by a token from `~/.agentdeck/token`, created by the server on first start.
+
+**How to start it:**
+```bash
+python3 ~/agentdeck/deck.py serve          # bootstrap already linked ~/agentdeck -> ~/claude-work/system/agentdeck
+# open: http://localhost:8765/#t=<contents of ~/.agentdeck/token>
+```
+- **From a phone or laptop:** the server does not listen outside (safer). Forward the port over ssh:
+  `ssh -L 8765:127.0.0.1:8765 <your-machine>` and open the same link on the device (on a phone: Termux or any ssh client
+  with port forwarding).
+- **Autostart:** `infra/chain/hub_services.sh` starts the deck if port 8765 is not listening; it is called by
+  `autostart_chain.sh` every 5 minutes (bootstrap's crontab lines).
+- **A second machine:** clone this repo there and run `bootstrap.py` with a different `--machine`. On the main machine add it
+  to `agentdeck/machines.json`: `{"name": "<name>", "hostname": "<its hostname>", "ssh": "<alias from ~/.ssh/config>"}`;
+  for a machine with no inbound access use `"relay": true` and run `python3 ~/agentdeck/deck.py link --server <alias of main>`
+  on it. For agents on one machine to call agents on another, describe it in `infra/machines/machines.json` as well
+  (see `infra/machines/setup_machine.py`).
+
+Details and limitations: `agentdeck/README.md`.
+
+## Good to know
+- This is one person's working system that grew out of practice, not a product. Rules in `llm/` often cite "the user's word
+  <date>" — that is where a rule came from. If some behaviour doesn't suit you, tell a meta agent and it will change the rules.
+- Requirements: Linux (or WSL), `python3`, `tmux`, `git`, `cron`, the Claude Code CLI; at least one Claude account. More
+  accounts = longer runs without pauses for limits. Optional: `numpy`, `matplotlib`, `tqdm` (charts and some tests).
+- There are no secrets in the repo: the deck token, your accounts and machines live only in local files (`.gitignore`).

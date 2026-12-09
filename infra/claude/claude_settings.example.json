@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tmux new-session -d -s hop-*)",
+      "Bash(tmux send-keys *)",
+      "Bash(tmux capture-pane *)",
+      "Bash(tmux rename-session *)",
+      "Bash(tmux ls)"
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python3 __HOME__/.claude/statusline.py",
+    "refreshInterval": 60
+  },
+  "theme": "dark",
+  "autoMode": {
+    "environment": [
+      "**Organization**: personal autonomous projects, not a company",
+      "**Primary use of Claude Code**: long-running autonomous multi-agent chain — sessions named <machine>-<project>-<role>-<N> hand off across Claude accounts, unattended for hours",
+      "**Host containment**: the user's own machine(s); no untrusted multi-tenant neighbors"
+    ],
+    "allow": [
+      "$defaults",
+      "Installing or updating this chain's own crontab entries that run ~/claude-work/system/infra/chain/pulse.py, sentinel.py, reap_idle.py, reap_finished_sessions.py or ~/claude-work/system/infra/accounts/account_watchdog.py (heartbeat/liveness/cleanup for the agent chain) is expected, routine automation — not unauthorized persistence. Any other crontab change is still reviewed normally.",
+      "Sending text followed by a separate Enter with `tmux send-keys` to this chain's own hop-* tmux sessions (pulse.py, sentinel.py, call_fixer.py, send_verified.py) is expected, routine delivery for the agent chain. Applies only to those sessions."
+    ]
+  }
+}

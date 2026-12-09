@@ -1,0 +1,7 @@
+{
+  "_comment": "Машины цепочки. Обычно этот файл создаёт bootstrap.py как machines.json. Имя агента: <машина>-<проект>-<роль>-<N>. hostnames — что машина отвечает на `hostname` (env CHAIN_MACHINE переопределяет). master — с неё ходят по ssh на slave-машины; ssh — алиасы из ~/.ssh/config для доступа к другим машинам. root — где лежит ~/claude-work на этой машине.",
+  "machines": {
+    "hub": {"hostnames": ["my-host"], "master": true, "slave": true, "root": "~/claude-work", "ssh": {"gpu1": "gpu1"}},
+    "gpu1": {"hostnames": ["gpu-box"], "master": false, "slave": true, "root": "~/claude-work", "ssh": {}}
+  }
+}

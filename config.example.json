@@ -1,0 +1,25 @@
+{
+  "_comment": "Copied to ~/claude-work/config.json (bootstrap.py creates it from the human's answers). machine — name of THIS machine in agent names (<machine>-<project>-<role>-N), no hyphens. hostname — what `hostname` prints. accounts — Claude Code accounts: config_dir relative to $HOME (default=true — the account used without CLAUDE_CONFIG_DIR). projects — chain projects (folder ~/claude-work/projects/<name>).",
+  "machine": "hub",
+  "hostname": "my-host",
+  "home": "~",
+  "accounts": [
+    {
+      "id": 1,
+      "config_dir": ".claude",
+      "label": "acc1",
+      "default": true,
+      "enabled": true
+    }
+  ],
+  "projects": [
+    {
+      "name": "myproject",
+      "path": "~/claude-work/projects/myproject"
+    }
+  ],
+  "deck": {
+    "listen": "127.0.0.1:8765",
+    "autostart": false
+  }
+}
