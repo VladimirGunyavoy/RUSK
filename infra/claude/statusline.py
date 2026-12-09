@@ -126,6 +126,15 @@ def main():
             if rem > 0:
                 seg += f" (reset {rem // 3600}h{rem % 3600 // 60}m)"
         parts.append(seg)
+    p7d = _get(data, "rate_limits", "seven_day", "used_percentage")
+    if isinstance(p7d, (int, float)):
+        seg = f"7d {p7d:.0f}%"
+        resets = _get(data, "rate_limits", "seven_day", "resets_at")
+        if isinstance(resets, (int, float)):
+            rem = int(resets - time.time())
+            if rem > 0:
+                seg += f" (reset {rem // 86400}d{rem % 86400 // 3600}h)"
+        parts.append(seg)
     line = " | ".join(p for p in parts if p)
     try:
         sys.stdout.write(line)

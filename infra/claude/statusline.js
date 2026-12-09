@@ -111,6 +111,20 @@ process.stdin.on('end', () => {
     }
   }
 
-  const parts = [model, account, path.basename(dir), cost, ctx, rl5h].filter(Boolean);
+  let rl7d = '';
+  if (data.rate_limits && data.rate_limits.seven_day && typeof data.rate_limits.seven_day.used_percentage === 'number') {
+    rl7d = `7d ${data.rate_limits.seven_day.used_percentage.toFixed(0)}%`;
+    const resetsAt = data.rate_limits.seven_day.resets_at;
+    if (typeof resetsAt === 'number') {
+      const remainingSec = resetsAt - Math.floor(Date.now() / 1000);
+      if (remainingSec > 0) {
+        const d = Math.floor(remainingSec / 86400);
+        const h = Math.floor((remainingSec % 86400) / 3600);
+        rl7d += ` (сброс ${d}д${h}ч)`;
+      }
+    }
+  }
+
+  const parts = [model, account, path.basename(dir), cost, ctx, rl5h, rl7d].filter(Boolean);
   process.stdout.write(parts.join(' | '));
 });
