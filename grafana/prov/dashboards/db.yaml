@@ -1,0 +1,5 @@
+apiVersion: 1
+providers:
+  - name: usage
+    type: file
+    options: {path: __HOME__/grafana/dash}

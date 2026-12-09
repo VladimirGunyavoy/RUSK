@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: usage
+    uid: usage
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    isDefault: true
+    jsonData:
+      allowedHosts: ["http://127.0.0.1:8770", "http://127.0.0.1:8771", "http://127.0.0.1:8772"]

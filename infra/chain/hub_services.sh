@@ -10,7 +10,7 @@ if ! up 8765; then echo "$(date '+%F %T') дека :8765 нет → старт" 
 if ! up 3000; then echo "$(date '+%F %T') grafana :3000 нет → старт" >> $LOG
   (cd $HOME/grafana && setsid nohup ./grafana-v11.2.0/bin/grafana server --homepath ./grafana-v11.2.0 --config custom.ini cfg:default.paths.data=$HOME/grafana/data >> grafana.log 2>&1 &); fi
 if ! up 8770; then echo "$(date '+%F %T') feeder :8770 нет → старт" >> $LOG
-  (cd $HOME/grafana && CHAIN_PROJECT=$HOME/claude-work/projects/myproject setsid nohup python3 feeder.py >> feeder.log 2>&1 &); fi
+  (cd $HOME/grafana && setsid nohup python3 feeder.py >> feeder.log 2>&1 &); fi
 if ! up 8771; then echo "$(date '+%F %T') sysmetrics :8771 нет → старт" >> $LOG
   (cd $HOME/grafana && setsid nohup python3 sysmetrics.py >> sysmetrics.log 2>&1 &); fi
 if ! pgrep -f "mkloop.sh" >/dev/null; then echo "$(date '+%F %T') mkloop нет → старт" >> $LOG

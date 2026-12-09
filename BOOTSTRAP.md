@@ -59,7 +59,8 @@ The repo must end up in `~/claude-work/system`. Best: clone it right there:
 cd ~/claude-work/system      # or wherever the repo is
 python3 bootstrap.py --machine <name> [--project <project>] --accounts .claude[,.claude-b,...] --dry-run
 ```
-Show the human what will be done. Then run the same without `--dry-run` (with `--install-cron` if crontab was approved).
+Show the human what will be done. Then run the same without `--dry-run`, **with `--grafana`** (always — the dashboards are part
+of the setup: tokens, account limits, machines' CPU/GPU/RAM) and with `--install-cron` if crontab was approved.
 Re-running is safe: existing configs are not overwritten; account `settings.json` files are merged, with a backup
 `settings.json.rusk-bak-*`. A project can be added later: `python3 bootstrap.py --project <name> --install-cron`.
 
@@ -69,6 +70,8 @@ What you get:
 - in every account's `settings.json`: the statusLine (`~/.claude/statusline.py`), tmux permissions, an environment description for auto mode;
 - `~/agentdeck` — a link to the deck;
 - `~/claude-work/projects/<project>/.llm/chain/` — TASK, STATUS, PLAN, JOURNAL, corridors.json and empty folders.
+- `~/grafana` — Grafana 11.2 (downloaded from grafana.com, no root needed) with our dashboards; it is served inside the deck
+  (📈 tab) and at `http://localhost:8765/grafana/`; `hub_services.sh` keeps it and its data feeders running.
 
 ## 4. The project's goal
 Write what the human said into `~/claude-work/projects/<project>/.llm/chain/TASK.md`: goal, restrictions, definition of done.

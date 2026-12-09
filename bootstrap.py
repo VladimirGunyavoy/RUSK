@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bootstrap.py — installs RUSK on this machine. Idempotent: re-running breaks nothing and never overwrites your settings.
 
-  python3 bootstrap.py --machine hub [--project myproject] [--accounts .claude,.claude-b] [--install-cron] [--dry-run]
+  python3 bootstrap.py --machine hub [--project myproject] [--accounts .claude,.claude-b] [--install-cron] [--grafana] [--dry-run]
   python3 bootstrap.py --project another --install-cron   # add a project later
   python3 bootstrap.py --check                             # self-check of an existing installation only
 
@@ -154,6 +154,58 @@ def deck_link():
         link.symlink_to(SYS / "agentdeck")
 
 
+GRAFANA_VER = "11.2.0"   # плагин infinity 3.7.1 (4.x требует Grafana >= 11.6)
+
+
+def grafana():
+    """Grafana for the deck's "Graphs" tab: download the official tarball into ~/grafana, add our feeders/dashboards
+    (from <repo>/grafana), install the Infinity datasource plugin, build dashboards, start everything via hub_services.sh."""
+    import tarfile, urllib.request
+    G = HOME / "grafana"; gdir = G / f"grafana-v{GRAFANA_VER}"
+    arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(os.uname().machine)
+    if not gdir.exists():
+        if not arch:
+            print(f"Grafana: unsupported CPU {os.uname().machine}, skipped"); return
+        url = f"https://dl.grafana.com/oss/release/grafana-{GRAFANA_VER}.linux-{arch}.tar.gz"
+        say(f"downloading {url} (~120 MB) -> {G}")
+        if DRY:
+            return
+        G.mkdir(parents=True, exist_ok=True)
+        tgz = G / "grafana.tar.gz"
+        urllib.request.urlretrieve(url, tgz)
+        with tarfile.open(tgz) as t:
+            t.extractall(G)
+        tgz.unlink()
+    else:
+        say(f"Grafana already in {gdir}")
+    if DRY:
+        return
+    for d in ("dash", "data", "plugins"):
+        (G / d).mkdir(parents=True, exist_ok=True)
+    src = SYS / "grafana"
+    for f in sorted(src.rglob("*")):
+        if not f.is_file():
+            continue
+        dst = G / f.relative_to(src)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        text = f.read_text(encoding="utf-8").replace("__HOME__", str(HOME))
+        if f.suffix in (".ini", ".yaml"):
+            write_new(dst, text, "Grafana config")
+        else:
+            dst.write_text(text, encoding="utf-8"); dst.chmod(f.stat().st_mode & 0o777)   # code: always the repo's version
+    if not (G / "plugins" / "yesoreyeram-infinity-datasource").exists():
+        say("installing Grafana plugin yesoreyeram-infinity-datasource 3.7.1")
+        subprocess.run([str(gdir / "bin" / "grafana"), "cli", "--homepath", str(gdir), "--pluginsDir", str(G / "plugins"),
+                        "plugins", "install", "yesoreyeram-infinity-datasource", "3.7.1"], check=False)
+    subprocess.run([sys.executable, "mkhw.py"], cwd=G, check=False)
+    say("starting deck / Grafana / feeders (infra/chain/hub_services.sh)")
+    subprocess.run(["bash", str(SYS / "infra/chain/hub_services.sh")], check=False)
+    time.sleep(8)
+    up = subprocess.run(["bash", "-c", "ss -ltn | grep -c '127.0.0.1:3000 '"], capture_output=True, text=True).stdout.strip()
+    print(f"Grafana :3000 {'listening' if up not in ('', '0') else 'NOT listening yet (see ~/grafana/grafana.log)'};"
+          " in the deck: the 📈 Graphs tab, or http://localhost:8765/grafana/")
+
+
 def project(cfg):
     for p in cfg["projects"]:
         root = Path(os.path.expanduser(p["path"]))
@@ -240,6 +292,7 @@ def main():
     ap.add_argument("--machine"); ap.add_argument("--project"); ap.add_argument("--accounts")
     ap.add_argument("--install-cron", action="store_true"); ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--grafana", action="store_true", help="also install Grafana dashboards (tokens, limits, machines) for the deck")
     a = ap.parse_args(); DRY = a.dry_run
     if a.check:
         sys.exit(1 if check() else 0)
@@ -253,6 +306,8 @@ def main():
     derived(cfg)
     print("== Claude Code: statusLine and permissions"); merge_settings(cfg)
     print("== deck"); deck_link()
+    if a.grafana:
+        print("== Grafana"); grafana()
     print("== project"); project(cfg)
     cron(cfg, a.install_cron)
     if DRY:

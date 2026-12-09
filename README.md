@@ -31,7 +31,7 @@ cd ~/claude-work/system
 
 # 3. install: name this machine, list accounts, name the first project
 python3 bootstrap.py --machine home --project myproject --accounts .claude,.claude-b --dry-run   # look first
-python3 bootstrap.py --machine home --project myproject --accounts .claude,.claude-b --install-cron
+python3 bootstrap.py --machine home --project myproject --accounts .claude,.claude-b --install-cron --grafana
 python3 bootstrap.py --check                             # everything should say ok
 
 # 4. write the goal
@@ -157,6 +157,16 @@ python3 ~/agentdeck/deck.py serve          # bootstrap already linked ~/agentdec
   (see `infra/machines/setup_machine.py`).
 
 Details and limitations: `agentdeck/README.md`.
+
+## Grafana — charts of spending, limits and machines
+
+`bootstrap.py --grafana` downloads Grafana 11.2 into `~/grafana` (no root), adds our feeders and dashboards from `grafana/`
+and starts them; afterwards `infra/chain/hub_services.sh` (cron) keeps them alive. Open it in the deck (📈 tab) or at
+`http://localhost:8765/grafana/` — the deck proxies it, so the same ssh port forward is enough.
+- **Tokens** dashboard (`grafana/feeder.py` :8770, `mkdash.py`): spending per agent and per account, 5h/7d limits, context fill;
+  data — the `usage_log.jsonl` files the statusLine writes (other machines: `infra/machines/pull_usage.py`).
+- **Machines** dashboard (`grafana/sysmetrics.py` :8771, `mkhw.py`): CPU/GPU/RAM/disk of every machine in
+  `infra/machines/machines.json` (this one locally, others over their ssh alias; `"kind": "windows"` → PowerShell).
 
 ## Good to know
 - This is one person's working system that grew out of practice, not a product. Rules in `llm/` often cite "the user's word
