@@ -162,6 +162,8 @@ def grafana():
     (from <repo>/grafana), install the Infinity datasource plugin, build dashboards, start everything via hub_services.sh."""
     import tarfile, urllib.request
     G = HOME / "grafana"; gdir = G / f"grafana-v{GRAFANA_VER}"
+    if G.exists() and any(G.iterdir()) and not (G / ".rusk").exists():
+        print(f"Grafana: {G} already exists and was not installed by RUSK — left alone (move it away to install ours)"); return
     arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(os.uname().machine)
     if not gdir.exists():
         if not arch:
@@ -180,6 +182,7 @@ def grafana():
         say(f"Grafana already in {gdir}")
     if DRY:
         return
+    (G / ".rusk").write_text("installed by RUSK bootstrap.py --grafana\n")
     for d in ("dash", "data", "plugins"):
         (G / d).mkdir(parents=True, exist_ok=True)
     src = SYS / "grafana"

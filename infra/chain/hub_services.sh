@@ -13,7 +13,7 @@ if ! up 8770; then echo "$(date '+%F %T') feeder :8770 нет → старт" >>
   (cd $HOME/grafana && setsid nohup python3 feeder.py >> feeder.log 2>&1 &); fi
 if ! up 8771; then echo "$(date '+%F %T') sysmetrics :8771 нет → старт" >> $LOG
   (cd $HOME/grafana && setsid nohup python3 sysmetrics.py >> sysmetrics.log 2>&1 &); fi
-if ! pgrep -f "mkloop.sh" >/dev/null; then echo "$(date '+%F %T') mkloop нет → старт" >> $LOG
+if [ -x $HOME/grafana/mkloop.sh ] && ! pgrep -f "mkloop.sh" >/dev/null; then echo "$(date '+%F %T') mkloop нет → старт" >> $LOG
   (cd $HOME/grafana && setsid nohup ./mkloop.sh >> mkloop.log 2>&1 &); fi
 # usage_log агентов с удалённых машин (vps1/vps2) → общий лог для Grafana/деки (pull_usage.py; под flock — скрипт зовут из нескольких проектов)
 (flock -n 9 || exit 0; timeout 120 python3 $HOME/claude-work/system/infra/machines/pull_usage.py >> $HOME/.agentdeck/usage_pull.log 2>&1) 9>$HOME/.agentdeck/usage_pull.lock
