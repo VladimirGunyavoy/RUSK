@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agentdeck</title>
+<title>RUSK</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMWIyYTVjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGIxMjMwIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYzEiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1ZWVhZDQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyMmQzZWUiLz48L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNSIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB4PSIxNCIgeT0iMTAiIHdpZHRoPSIzMCIgaGVpZ2h0PSI0MCIgcng9IjUiIHRyYW5zZm9ybT0icm90YXRlKC0xNCAyOSAzMCkiIGZpbGw9IiMzYjRmOWEiIG9wYWNpdHk9Ii44NSIvPgogIDxyZWN0IHg9IjE3IiB5PSIxMCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjQwIiByeD0iNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIgMzIgMzApIiBmaWxsPSIjN2M4Y2YwIiBvcGFjaXR5PSIuOSIvPgogIDxyZWN0IHg9IjIxIiB5PSIxMiIgd2lkdGg9IjMwIiBoZWlnaHQ9IjQwIiByeD0iNSIgdHJhbnNmb3JtPSJyb3RhdGUoMTEgMzYgMzIpIiBmaWxsPSJ1cmwoI2MxKSIvPgogIDxnIHN0cm9rZT0iIzBiMTIzMCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0iIzBiMTIzMCI+CiAgICA8cGF0aCBkPSJNMzAgMjYgTDQwIDIyIE00MCAyMiBMNDQgMzQgTTMwIDI2IEwzNiA0MCBNMzYgNDAgTDQ0IDM0IiBmaWxsPSJub25lIi8+CiAgICA8Y2lyY2xlIGN4PSIzMCIgY3k9IjI2IiByPSIzLjIiLz48Y2lyY2xlIGN4PSI0MCIgY3k9IjIyIiByPSIzLjIiLz48Y2lyY2xlIGN4PSI0NCIgY3k9IjM0IiByPSIzLjIiLz48Y2lyY2xlIGN4PSIzNiIgY3k9IjQwIiByPSIzLjIiLz4KICA8L2c+Cjwvc3ZnPgo=">
 <style>
 :root{
@@ -220,11 +220,51 @@ dialog textarea{min-height:90px;resize:vertical}
   main{grid-template-columns:1fr} #side{max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}
   #panes{grid-template-columns:1fr}
 }
+.brand{height:26px;width:auto;vertical-align:middle;margin-right:8px}
+header h1{display:flex;align-items:center}
+html.app header h1 .brand{height:30px}
+/* ===== режим приложения (AgentDeck Mobile): включается только при window.AndroidBridge, десктоп не затрагивается ===== */
+html.app body{overscroll-behavior:none}
+html.app #menuBtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;font-size:22px;flex:none}
+html:not(.app) #menuBtn,html:not(.app) #scrim,html:not(.app) #dtools{display:none}
+html.app header{flex-wrap:nowrap;gap:8px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}
+html.app header h1{font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.app header .spacer{display:none}
+html.app header #btnSpawn{min-height:44px;flex:none}
+html.app main{grid-template-columns:minmax(0,1fr)}
+html.app #sideSplit,html.app #panes>.split,html.app #winCount{display:none}
+html.app #side{position:fixed;z-index:60;top:0;bottom:0;left:0;width:min(88vw,380px);max-height:none;border:0;
+  transform:translateX(-104%);transition:transform .2s ease;box-shadow:2px 0 18px rgba(0,0,0,.35);padding-top:env(safe-area-inset-top)}
+html.app body.drawer #side{transform:none}
+html.app #scrim{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+html.app body.drawer #scrim{opacity:1;pointer-events:auto}
+html.app #dtools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 8px;border-bottom:1px solid var(--line)}
+html.app #dtools button{flex:1 1 auto;min-height:44px}
+html.app #dtools #machines{width:100%;order:9}
+html.app #filters{padding:8px}
+html.app #filters input[type=search],html.app #filters select{min-height:44px;font-size:16px}
+html.app .item{padding:12px 14px;min-height:56px}
+html.app .item .name{font-size:15px}
+html.app .item .sub{font-size:13px}
+html.app .group{padding:12px 14px 6px}
+html.app .win{min-width:0}
+html.app .tabs{min-height:40px}
+html.app .feed{padding:8px}
+html.app .composer{padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+html.app .composer textarea{font-size:16px}
+html.app .composer .cgrip{display:none}
+html.app .composer .cbar{flex-wrap:wrap;gap:6px}
+html.app .composer .cbar button,html.app .composer .gMic{height:44px;min-width:44px}
+html.app .composer .bSend{min-width:64px}
+html.app .ghint small{display:none}
+.brand{height:26px;width:auto;vertical-align:middle;margin-right:8px}
+header h1{display:flex;align-items:center}
+html.app header h1 .brand{height:30px}
 </style>
 </head>
 <body>
 <header>
-  <h1>agentdeck</h1>
+  <h1><img class="brand" src="rusk-mark.png" alt=""><span id="hname">RUSK</span></h1>
   <div id="machines" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <div class="spacer"></div>
   <button id="bTrain" title="Живые тренировки: что, где, % и скорость, ETA, succ/viol — Grafana, вкладкой в активном окне; Shift — в соседнем">🏋 Тренировки</button><button id="bHw" title="Нагрузка на железо машин (CPU, GPU, RAM, диск) — Grafana, вкладкой в активном окне; Shift — в соседнем">🖥 Железо</button><button id="bGraphs" title="Графики (Grafana) — вкладкой в активном окне; Shift — в соседнем">📈 Токены</button><span class="seglabel">окна</span><span class="seg" id="winCount"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button></span>
@@ -270,5 +310,6 @@ dialog textarea{min-height:90px;resize:vertical}
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
 <script src="app.js"></script>
+<script src="app-boot.js"></script>
 </body>
 </html>

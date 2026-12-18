@@ -1,0 +1,7 @@
+/signing/*.jks
+/signing/*.keystore
+/signing/keystore.properties
+local.properties
+.gradle/
+build/
+*.apk

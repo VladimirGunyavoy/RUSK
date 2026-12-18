@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.AgentDeck" parent="Theme.AppCompat.DayNight.NoActionBar" />
+</resources>
