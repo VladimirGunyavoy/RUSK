@@ -158,6 +158,77 @@ python3 ~/agentdeck/deck.py serve          # bootstrap already linked ~/agentdec
 
 Details and limitations: `agentdeck/README.md`.
 
+## Phone app (Android)
+
+A small app that keeps an SSH tunnel to your deck and shows it on the phone, with file upload and download. Android 8.0 or newer.
+The app's own screens are in Russian for now.
+
+**Download:** [rusk-mobile-v1.6.apk](https://github.com/VladimirGunyavoy/RUSK/raw/main/android/release/rusk-mobile-v1.6.apk) (6.4 MB)  
+**SHA-256:** `80ffba1d92adb97cf2d46705e94755a7eef6217a42a437cdfe8983d6d2b082a1`
+
+The APK holds no addresses, keys or tokens: you connect it to **your own** hub (the machine where your deck runs).
+
+> **Warning.** The deck token together with the SSH key lets the holder read your agents' feeds and type into them, which means
+> running commands on your machines. Never send `deck.json` or the key to anyone, and don't commit them.
+
+### 1. On the hub: deck and SSH
+
+1. Install RUSK and start the deck (["Doing it yourself"](#doing-it-yourself-no-agent-needed), step 5). Check: `ss -ltn | grep 8765`.
+2. Run an SSH server: `sudo apt install openssh-server` (OpenSSH 7.8 or newer).
+3. The phone must be able to reach that SSH server. On the same Wi-Fi the hub's LAN address is enough (`hostname -I`). From
+   outside you need a public address with the SSH port forwarded on your router, or a VPN that both devices join (Tailscale,
+   WireGuard, ...). The deck itself keeps listening on `127.0.0.1` only; don't expose port 8765.
+
+### 2. On the hub: a key just for the phone
+Run as the user who runs the deck:
+```bash
+mkdir -m 700 -p ~/rusk-phone ~/.ssh && cd ~/rusk-phone
+ssh-keygen -t ed25519 -N "" -C rusk-phone -f id_ed25519
+# this key may only forward to the deck port: no shell, no commands, no other forwarding
+echo "restrict,port-forwarding,permitopen=\"127.0.0.1:8765\",permitlisten=\"localhost:1\",command=\"/bin/false\" $(cat id_ed25519.pub)" >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+```
+
+### 3. On the hub: collect the values and write `deck.json`
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub    # host_key_sha256: the "SHA256:..." word
+cat ~/.agentdeck/token                              # token (created when the deck first starts)
+whoami                                              # ssh_user
+nano ~/rusk-phone/deck.json
+```
+```json
+{
+  "ssh_host": "<hub address the phone can reach>",
+  "ssh_port": 22,
+  "ssh_user": "<user>",
+  "host_key_sha256": "SHA256:<fingerprint>",
+  "remote_host": "127.0.0.1",
+  "remote_port": 8765,
+  "local_port": 8765,
+  "token": "<token>"
+}
+```
+Keep `local_port` equal to the deck's port: the deck rejects requests whose `Host` header names another port. If your deck
+listens on a port other than 8765, use it in `remote_port`, `local_port` and `permitopen`.
+
+### 4. Move the two files to the phone
+You need `deck.json` and `id_ed25519` (the private key, **not** `.pub`) in the phone's Downloads. Use a USB cable or another
+direct, private way. Avoid messengers and cloud drives; if you had to use one, delete the files there afterwards.
+
+### 5. Install and connect
+1. Open the download link on the phone and open the downloaded file. Android asks to allow installing from this source (your
+   browser or file manager): allow it, install, and switch the permission off again if you like.
+2. On first start the app shows "Импорт настроек" (import settings). Tap "Выбрать файлы" (choose files) and select **both**
+   `deck.json` and `id_ed25519` in one go (long-press the first, then tap the second).
+3. When it says "Готово" (done), delete both files from the phone, and remove `~/rusk-phone` on the hub.
+
+**If it does not connect:** "Нет соединения с сервером" (no connection to the server): check the address, port and network.
+"Ключ не принят сервером" (key rejected): check `authorized_keys` and `ssh_user`. "Ключ сервера не совпадает" (server key
+mismatch): check `host_key_sha256`. To revoke a lost phone, delete the `rusk-phone` line from `~/.ssh/authorized_keys` and
+replace the token (delete `~/.agentdeck/token`, restart the deck).
+
+Building the app from source: [android/README.md](android/README.md).
+
 ## Grafana — charts of spending, limits and machines
 
 `bootstrap.py --grafana` downloads Grafana 11.2 into `~/grafana` (no root), adds our feeders and dashboards from `grafana/`

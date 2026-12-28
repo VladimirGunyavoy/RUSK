@@ -9,7 +9,8 @@ buttons at the top of the drawer) — see `agentdeck/static/app-mobile.js`; the 
 Nothing secret is in the APK. On first start the app asks for two files (Storage Access Framework):
 - `deck.json` — `{"ssh_host","ssh_port","ssh_user","host_key_sha256":"SHA256:…","remote_host":"127.0.0.1","remote_port":8765,"local_port":8765,"token":"…"}`
 - an OpenSSH private key (`id_ed25519`), ideally a dedicated one restricted on the server with
-  `restrict,port-forwarding,permitopen="127.0.0.1:8765"` in `authorized_keys`.
+  `restrict,port-forwarding,permitopen="127.0.0.1:8765",permitlisten="localhost:1",command="/bin/false"` in `authorized_keys`.
+  Ready APK and step-by-step setup: "Phone app (Android)" in the [root README](../README.md).
 
 Both are stored encrypted (AES-GCM, key in Android Keystore). The server host key is pinned by `host_key_sha256`;
 there is no "accept anyway".

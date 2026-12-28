@@ -121,7 +121,11 @@ class MainActivity : AppCompatActivity() {
                     v.evaluateJavascript(js, null)
                     pendingText?.let { t -> pendingText = null; insert(t) }
                 }
+                override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceResponse) {
+                    Diag.log(applicationContext, "http ${e.statusCode} ${r.method} ${r.url.path} main=${r.isForMainFrame}")
+                }
                 override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
+                    Diag.log(applicationContext, "neterr ${e.errorCode} ${e.description} ${r.url.path} main=${r.isForMainFrame}")
                     if (r.isForMainFrame) {
                         showCover("Страница не загрузилась. Повтор после переподключения…")
                         wasDown = true
@@ -129,6 +133,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                    if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.WARNING)
+                        Diag.log(applicationContext, "console ${m.messageLevel()} ${m.message().take(200)} (${m.sourceId().substringAfterLast('/')}:${m.lineNumber()})")
+                    return true
+                }
                 override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean =
                     showFileChooser(cb)
                 // микрофон страницы (Whisper-диктовка панели): только для локальной панели
