@@ -6,7 +6,8 @@ WebView can't do: file upload (📎, camera), file download to `Downloads/AgentD
 "Share to RUSK". In the app the panel switches to a phone layout (dialogs in a side drawer, grouped by project; Grafana
 buttons at the top of the drawer) — see `agentdeck/static/app-mobile.js`; the desktop panel is untouched.
 
-Nothing secret is in the APK. On first start the app asks for two files (Storage Access Framework):
+Nothing secret is in the APK. On first start the app scans a setup QR code drawn by `phone_qr.py` on the hub (the same
+fields as `deck.json` plus `"rusk":1` and `"key"`), or, as a fallback, asks for two files (Storage Access Framework):
 - `deck.json` — `{"ssh_host","ssh_port","ssh_user","host_key_sha256":"SHA256:…","remote_host":"127.0.0.1","remote_port":8765,"local_port":8765,"token":"…"}`
 - an OpenSSH private key (`id_ed25519`), ideally a dedicated one restricted on the server with
   `restrict,port-forwarding,permitopen="127.0.0.1:8765",permitlisten="localhost:1",command="/bin/false"` in `authorized_keys`.

@@ -75,6 +75,9 @@ class MainActivity : AppCompatActivity() {
         else { p?.deny(); toast("Нужно разрешение на микрофон") }
     }
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val camPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        fileCb?.let { launchChooser(it, ok) }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -253,16 +256,27 @@ class MainActivity : AppCompatActivity() {
             cb.onReceiveValue(pendingShare.toTypedArray()); pendingShare.clear(); return true
         }
         fileCb = cb
+        // CAMERA объявлена в манифесте (сканер QR), поэтому системная камера тоже требует этого разрешения
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return launchChooser(cb, true)
+        camPerm.launch(Manifest.permission.CAMERA)
+        return true
+    }
+
+    private fun launchChooser(cb: ValueCallback<Array<Uri>>, camera: Boolean): Boolean {
         val get = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        val dir = File(cacheDir, "shared").apply { mkdirs() }
-        val photo = File.createTempFile("photo_", ".jpg", dir)
-        cameraUri = FileProvider.getUriForFile(this, "$packageName.files", photo)
-        val cam = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
-            .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, cameraUri)
-            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        cam.clipData = ClipData.newRawUri("", cameraUri)
-        val ch = Intent.createChooser(get, "Файл или фото").putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cam))
+        cameraUri = null
+        val ch = Intent.createChooser(get, "Файл или фото")
+        if (camera) {
+            val dir = File(cacheDir, "shared").apply { mkdirs() }
+            val photo = File.createTempFile("photo_", ".jpg", dir)
+            cameraUri = FileProvider.getUriForFile(this, "$packageName.files", photo)
+            val cam = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, cameraUri)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            cam.clipData = ClipData.newRawUri("", cameraUri)
+            ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cam))
+        }
         return try { chooser.launch(ch); true } catch (e: Exception) { fileCb = null; cb.onReceiveValue(null); false }
     }
 

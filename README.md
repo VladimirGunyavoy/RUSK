@@ -163,8 +163,8 @@ Details and limitations: `agentdeck/README.md`.
 A small app that keeps an SSH tunnel to your deck and shows it on the phone, with file upload and download. Android 8.0 or newer.
 The app's own screens are in Russian for now.
 
-**Download:** [rusk-mobile-v1.6.apk](https://github.com/VladimirGunyavoy/RUSK/raw/main/android/release/rusk-mobile-v1.6.apk) (6.4 MB)  
-**SHA-256:** `80ffba1d92adb97cf2d46705e94755a7eef6217a42a437cdfe8983d6d2b082a1`
+**Download:** [rusk-mobile-v1.7.apk](https://github.com/VladimirGunyavoy/RUSK/raw/main/android/release/rusk-mobile-v1.7.apk) (6.4 MB)  
+**SHA-256:** `ac090222564232ae60ce42d93d089ab3ee66253c5c8bda5f8cebd4e37691af11`
 
 The APK holds no addresses, keys or tokens: you connect it to **your own** hub (the machine where your deck runs).
 
@@ -179,7 +179,23 @@ The APK holds no addresses, keys or tokens: you connect it to **your own** hub (
    outside you need a public address with the SSH port forwarded on your router, or a VPN that both devices join (Tailscale,
    WireGuard, ...). The deck itself keeps listening on `127.0.0.1` only; don't expose port 8765.
 
-### 2. On the hub: a key just for the phone
+### 2. Set up by QR code (recommended)
+Install the app first: open the download link on the phone, open the file and allow installing from this source. Then on the
+hub, **yourself, in an ordinary terminal**, from the repository folder:
+```bash
+sudo apt install python3-qrcode
+python3 android/phone_qr.py <hub address the phone can reach>     # --ssh-port, --deck-port, --user if not 22 / 8765 / you
+```
+The script creates a key that may only forward to the deck port, adds it to `~/.ssh/authorized_keys` and draws the code
+(the terminal needs about 95 x 50 characters; reduce the font if asked). In the app tap "Сканировать QR" (scan QR), allow the
+camera, confirm the hub address, then press Enter on the hub to hide the code.
+
+> **The QR code is a secret** (private key and deck token). Don't screenshot or photograph it, and don't run the script inside
+> an agent session or a recorded/shared terminal: it would end up in logs.
+
+Scanning with a real phone has not been tested yet; if it fails, use the files below (steps 3-6).
+
+### 3. Without QR, on the hub: a key just for the phone
 Run as the user who runs the deck:
 ```bash
 mkdir -m 700 -p ~/rusk-phone ~/.ssh && cd ~/rusk-phone
@@ -189,7 +205,7 @@ echo "restrict,port-forwarding,permitopen=\"127.0.0.1:8765\",permitlisten=\"loca
 chmod 600 ~/.ssh/authorized_keys
 ```
 
-### 3. On the hub: collect the values and write `deck.json`
+### 4. On the hub: collect the values and write `deck.json`
 ```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub    # host_key_sha256: the "SHA256:..." word
 cat ~/.agentdeck/token                              # token (created when the deck first starts)
@@ -211,20 +227,21 @@ nano ~/rusk-phone/deck.json
 Keep `local_port` equal to the deck's port: the deck rejects requests whose `Host` header names another port. If your deck
 listens on a port other than 8765, use it in `remote_port`, `local_port` and `permitopen`.
 
-### 4. Move the two files to the phone
+### 5. Move the two files to the phone
 You need `deck.json` and `id_ed25519` (the private key, **not** `.pub`) in the phone's Downloads. Use a USB cable or another
 direct, private way. Avoid messengers and cloud drives; if you had to use one, delete the files there afterwards.
 
-### 5. Install and connect
+### 6. Install and connect
 1. Open the download link on the phone and open the downloaded file. Android asks to allow installing from this source (your
    browser or file manager): allow it, install, and switch the permission off again if you like.
 2. On first start the app shows "Импорт настроек" (import settings). Tap "Выбрать файлы" (choose files) and select **both**
    `deck.json` and `id_ed25519` in one go (long-press the first, then tap the second).
 3. When it says "Готово" (done), delete both files from the phone, and remove `~/rusk-phone` on the hub.
 
-**If it does not connect:** "Нет соединения с сервером" (no connection to the server): check the address, port and network.
+### If it does not connect
+ "Нет соединения с сервером" (no connection to the server): check the address, port and network.
 "Ключ не принят сервером" (key rejected): check `authorized_keys` and `ssh_user`. "Ключ сервера не совпадает" (server key
-mismatch): check `host_key_sha256`. To revoke a lost phone, delete the `rusk-phone` line from `~/.ssh/authorized_keys` and
+mismatch): check `host_key_sha256`. To revoke a lost phone, delete the `rusk-phone...` line from `~/.ssh/authorized_keys` and
 replace the token (delete `~/.agentdeck/token`, restart the deck).
 
 Building the app from source: [android/README.md](android/README.md).

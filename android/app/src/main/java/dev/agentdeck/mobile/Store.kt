@@ -31,7 +31,7 @@ data class Deck(
         fun parse(text: String): Deck {
             val j = try { JSONObject(text) } catch (e: Exception) { throw IllegalArgumentException("deck.json: не JSON") }
             fun port(k: String, def: Int?): Int {
-                val v = if (j.has(k)) j.getInt(k) else def ?: throw IllegalArgumentException("deck.json: нет поля $k")
+                val v = if (j.has(k)) j.optInt(k, -1) else def ?: throw IllegalArgumentException("deck.json: нет поля $k")
                 require(v in 1..65535) { "deck.json: $k вне диапазона" }
                 return v
             }
